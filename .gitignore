@@ -1,0 +1,7 @@
+venv/
+report/
+__pycache__/
+*.pyc
+metrics_service/db/*.db
+data/*.csv
+.DS_Store

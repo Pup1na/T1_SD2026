@@ -1,0 +1,50 @@
+services:
+  redis:
+    image: redis:7.0
+    container_name: redis_cache
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 200mb --maxmemory-policy allkeys-lru
+
+  metrics_service:
+    build:
+      context: ./metrics_service
+    container_name: metrics_service
+    ports:
+      - "8002:8000"
+    volumes:
+      - ./metrics_service/db:/app/db
+
+  response_generator:
+    build:
+      context: ./response_generator
+    container_name: response_generator
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./data:/data
+
+  cache_service:
+    build:
+      context: ./cache_service
+    container_name: cache_service
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - RESPONSE_GENERATOR_URL=http://response_generator:8000
+      - METRICS_SERVICE_URL=http://metrics_service:8000
+    depends_on:
+      - redis
+      - response_generator
+      - metrics_service
+
+  traffic_generator:
+    build:
+      context: ./traffic_generator
+    container_name: traffic_generator
+    environment:
+      - CACHE_SERVICE_URL=http://cache_service:8000
+    depends_on:
+      - cache_service
